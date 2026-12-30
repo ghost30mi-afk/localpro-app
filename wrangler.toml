@@ -1,17 +1,12 @@
-# LocalPro — Cloudflare Worker configuration
+# LocalPro - Cloudflare Worker configuration
 name = "localpro"
 main = "cloudflare/worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# Optional but recommended: persistent storage for bookings, messages,
-# listings and favorites. Without it the Worker uses in-memory storage
-# (data resets on cold start).
-#
-# 1. Create the namespace:
-#      npx wrangler kv namespace create LOCALPRO_KV
-# 2. Paste the returned id below and uncomment these lines:
-#
-# [[kv_namespaces]]
-# binding = "LOCALPRO_KV"
-# id = "PASTE_KV_NAMESPACE_ID_HERE"
+[vars]
+APP_NAME = "LocalPro"
+
+[[kv_namespaces]]
+binding = "LOCALPRO_KV"
+id = "0253e6dd227f4712a93abafa3f03152c"
