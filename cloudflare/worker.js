@@ -213,6 +213,10 @@ const HTML = `<!DOCTYPE html>
 <title>LocalPro — Find & Book Trusted Local Pros Near You</title>
 <meta name="description" content="LocalPro is a local services marketplace: find and book trusted home repair, cleaning, beauty, tutoring, moving, photography and more pros in New York, London, Toronto, Sydney, Berlin and Dubai. Transparent USD prices, ratings and same-day booking.">
 <meta name="keywords" content="local services, book a pro, home repair, cleaning service, handyman, tutor, marketplace">
+<meta name="google-site-verification" content="Rxnd1tFTSJAGtPa2w8wWnQ_-AwQNELo5yg2QB1wfCX8">
+<meta name="msvalidate.01" content="0EC6AF0E57FD66DB7C5A17086B345920">
+<meta property="og:url" content="https://localpro.ghost-30-mi.workers.dev/">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LocalPro — Local Services Marketplace">
 <meta property="og:description" content="Find and book trusted local pros near you. Transparent prices, real ratings, same-day options.">
