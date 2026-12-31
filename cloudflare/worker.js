@@ -204,6 +204,190 @@ async function handleApi(request, env, url) {
 }
 
 
+
+// ---------- SEO data & landing pages ----------
+const SITE = "https://localpro.ghost-30-mi.workers.dev";
+const slugify = (v) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const SERVICE_SEO = {
+  "home-repair": { intro: "From a leaking kitchen sink to drywall patches, painting and furniture assembly, home repair pros fix the small jobs that pile up — without you buying tools or watching a dozen videos.", tasks: ["Plumbing leaks, faucets and blocked drains", "Drywall repair, painting and tiling touch-ups", "Furniture assembly and wall mounting", "Door, lock and window fixes", "Small renovations and flooring"], price: "$50–$95 per hour", priceNote: "A one-hour quick fix often starts around $55–$65; half-day multi-repair visits are commonly $200–$260. Parts are usually extra." },
+  "cleaning": { intro: "Professional cleaners for regular home cleaning, deep cleans and end-of-tenancy cleans, with supplies included and eco products on request.", tasks: ["Regular weekly or fortnightly home cleaning", "Deep cleaning of kitchens and bathrooms", "End-of-tenancy / move-out cleaning", "Oven, fridge and window cleaning", "Sofa and carpet shampooing"], price: "$30–$60 per visit for small homes", priceNote: "Studio cleans often start near $30–$45; a two-bedroom deep clean is commonly $110–$160 and end-of-tenancy cleans $160–$220." },
+  "beauty": { intro: "Hair, nails, makeup and wellness treatments at home or in studio — including bridal specialists who bring everything to you on the big day.", tasks: ["Haircuts, styling and colour", "Manicures, pedicures and gel nails", "Bridal and event makeup", "Facials and skincare treatments", "Massage and wellness sessions"], price: "$40–$70 for most single treatments", priceNote: "Gel nails often start around $40 and a haircut with styling near $55; bridal makeup with a trial is commonly $130–$180." },
+  "tutoring": { intro: "One-to-one tutoring for school, university and adult learners — maths, physics, languages and exam preparation, online or in person.", tasks: ["Maths and physics from school to university", "Exam preparation and past-paper practice", "Language lessons and conversation practice", "Homework support and study skills", "Coding and computer science basics"], price: "$30–$55 per hour", priceNote: "A single lesson often starts around $35; five-hour exam-prep packs are commonly $140–$190 and monthly plans $220–$280." },
+  "moving": { intro: "Insured movers and delivery pros for apartment moves, single-item furniture delivery and packing help, with vans sized to your job.", tasks: ["Studio and family home moves", "Single-item furniture and appliance delivery", "Packing and unpacking help", "Office relocations", "Junk removal and donation drop-offs"], price: "$80–$150 for single-item delivery", priceNote: "A studio move with two movers and a van commonly runs $240–$320; full family-home moves are often $550–$750 depending on distance and stairs." },
+  "photography": { intro: "Portrait, event and product photographers with edited photos delivered fast — for families, weddings, brands and online shops.", tasks: ["Portrait and family sessions", "Wedding and event coverage", "Product photography for e-commerce", "Real-estate and interior photos", "Corporate headshots"], price: "$110–$180 for a portrait session", priceNote: "A one-hour portrait session with edited photos often starts near $120; half-day event coverage is commonly $320–$450." },
+  "tech": { intro: "Tech support pros who fix laptops, set up Wi-Fi, recover data and install smart-home gear — remotely or at your door.", tasks: ["Laptop and computer repair", "Wi-Fi and home network setup", "Virus removal and data recovery", "Phone screen and battery replacement", "Smart-home lights, cameras and voice setup"], price: "$45–$95 per visit", priceNote: "Remote fixes often start around $50 per hour; on-site visits are commonly $85–$120 and full smart-home setups $160–$220." },
+  "fitness": { intro: "Certified personal trainers and coaches for strength, weight loss, yoga and nutrition — at home, in the park or online.", tasks: ["Personal training and strength coaching", "Weight-loss and nutrition plans", "Yoga and mobility sessions", "Online coaching with weekly check-ins", "Running and endurance plans"], price: "$40–$65 per session", priceNote: "Single PT sessions often start near $45; eight-session packs are commonly $300–$380 and online coaching around $90–$120 per month." },
+  "pets": { intro: "Trusted pet sitters, dog walkers and groomers who send photo updates, so your pets are cared for like family while you are away.", tasks: ["GPS-tracked dog walking", "Pet sitting and overnight stays", "Feeding, play and medication visits", "Bathing, haircuts and nail trimming", "Puppy socialisation visits"], price: "$20–$35 per dog walk", priceNote: "An hour-long dog walk often starts around $25; pet sitting is commonly $45–$65 per day and full grooming $60–$85." },
+  "events": { intro: "DJs, decorators and event staff for birthdays, weddings and corporate days — sound, lights, themes and cleanup handled for you.", tasks: ["DJs with sound and lighting", "Theme decoration and balloon setups", "Event hosts, bartenders and staff", "Photo booths and entertainment", "Setup and next-day cleanup"], price: "$150–$350 for decoration or DJ packages", priceNote: "Decoration packages often start near $150 and a four-hour DJ set around $300; full event teams commonly run $700–$950." },
+};
+
+const CITY_SEO = [
+  { name: "New York", intro: "New York apartments are small, busy and full of character — and LocalPro pros know walk-ups, co-op rules and tight schedules. Book same-day help for leaks, deep cleans, tech fixes and moves across the five boroughs.", areas: "Manhattan, Brooklyn, Queens, the Bronx and Staten Island", note: "Prices in New York tend to sit at the higher end of our estimates, especially for same-day and weekend bookings." },
+  { name: "London", intro: "From Victorian terraces to new-build flats, London homes need pros who show up on time and work cleanly. Find cleaners, handymen, tutors and trainers across the capital, with end-of-tenancy cleans a local speciality.", areas: "Central, North, South, East and West London", note: "End-of-tenancy cleaning is in high demand in London; booking a few days ahead usually secures better slots and prices." },
+  { name: "Toronto", intro: "Toronto condos and houses alike benefit from reliable local help — beauty pros who come to you, pet care for long workdays, and handymen for condo-friendly repairs.", areas: "Downtown, North York, Scarborough, Etobicoke and the GTA", note: "Winter bookings for indoor services (cleaning, tutoring, fitness) fill quickly in Toronto; same-day options are marked on each listing." },
+  { name: "Sydney", intro: "Sydney living means harbour views, rental inspections and busy weekends. LocalPro connects you with tutors, event pros, cleaners and handymen who know local expectations.", areas: "the CBD, Inner West, North Shore, Eastern Suburbs and Western Sydney", note: "Bond cleans (end-of-lease cleaning) are a Sydney staple — look for deposit-back style packages and book before inspection week." },
+  { name: "Berlin", intro: "Berlin flats, Altbau charm and IKEA furniture: local Handwerk pros handle painting, flooring, assembly and moves with precision, plus cleaning and tech help across the city.", areas: "Mitte, Kreuzberg, Prenzlauer Berg, Charlottenburg and Neukölln", note: "Furniture assembly and room painting are among the most-booked services in Berlin, often at prices below other major capitals." },
+  { name: "Dubai", intro: "Dubai villas and apartments need regular care in the heat — deep cleaning, AC filter service, sofa shampooing and photography for events and brands, all bookable in minutes.", areas: "Downtown, Dubai Marina, JLT, Business Bay and Palm Jumeirah", note: "Cleaning prices in Dubai are often lower than in other cities on LocalPro, while premium villa services sit at the top of the range." },
+];
+
+const HOME_FAQS = [
+  ["How does booking on LocalPro work?", "Search by service and city, compare ratings and transparent USD packages, pick a date and time, and confirm. You get a booking code instantly and can message the pro before they arrive."],
+  ["Are the pros on LocalPro real?", "Listings marked Demo are sample pros shown to demonstrate the marketplace. Real professionals who join through Become a Pro publish live listings instantly, without the Demo badge."],
+  ["How much does it cost to book a pro?", "Each pro shows package prices in USD before you book. Typical estimates range from about $25 for a dog walk to $300 or more for event services; the exact price is the package you choose."],
+  ["Can I get same-day service?", "Many pros offer same-day or urgent booking. Use the Same-day only filter on the homepage and tick the urgent option when booking."],
+];
+
+const HOME_JSONLD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "name": "LocalPro", "url": SITE + "/", "description": "Local services marketplace to find and book trusted local pros — home repair, cleaning, beauty, tutoring, moving and more." },
+    { "@type": "Organization", "name": "LocalPro", "url": SITE + "/", "logo": SITE + "/og.svg", "description": "LocalPro is an independent local services marketplace connecting customers with local professionals in New York, London, Toronto, Sydney, Berlin and Dubai." },
+    { "@type": "FAQPage", "mainEntity": HOME_FAQS.map(([q, a]) => ({ "@type": "Question", "name": q, "acceptedAnswer": { "@type": "Answer", "text": a } })) },
+  ],
+});
+
+const FOOTER_LINKS = `<nav class="seo-links" aria-label="Services and cities">
+  <div><b style="color:var(--text)">Services</b><br>${CATEGORIES.map((c) => `<a href="/services/${c.id}">${escHtml(c.name)}</a>`).join(" · ")}</div>
+  <div style="margin-top:10px"><b style="color:var(--text)">Cities</b><br>${CITIES.map((c) => `<a href="/cities/${slugify(c)}">${escHtml(c)}</a>`).join(" · ")}</div>
+</nav>`;
+
+function seoLanding({ title, description, path, h1, intro, bodyHtml, faqs }) {
+  const canonical = SITE + path;
+  const faqLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebPage", "name": title, "url": canonical, "description": description, "isPartOf": { "@type": "WebSite", "name": "LocalPro", "url": SITE + "/" } },
+      { "@type": "FAQPage", "mainEntity": faqs.map(([q, a]) => ({ "@type": "Question", "name": q, "acceptedAnswer": { "@type": "Answer", "text": a } })) },
+      { "@type": "BreadcrumbList", "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "LocalPro", "item": SITE + "/" },
+        { "@type": "ListItem", "position": 2, "name": h1, "item": canonical },
+      ] },
+    ],
+  });
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(title)}</title>
+<meta name="description" content="${escHtml(description)}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="${canonical}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="${escHtml(title)}">
+<meta property="og:description" content="${escHtml(description)}">
+<meta property="og:image" content="${SITE}/og.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escHtml(title)}">
+<meta name="twitter:description" content="${escHtml(description)}">
+<meta name="twitter:image" content="${SITE}/og.svg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<script type="application/ld+json">${faqLd}</script>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#0b1020;color:#eef1ff;margin:0;line-height:1.65}
+a{color:#00d4a6}header,main,footer{max-width:880px;margin:auto;padding:20px}
+.logo{font-size:24px;font-weight:800;color:#eef1ff;text-decoration:none}.logo span{color:#00d4a6}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.15}h2{margin-top:36px}
+.muted{color:#a7b0d8}.card{background:#151b33;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px;margin:18px 0}
+.btn{display:inline-block;background:linear-gradient(135deg,#00b98c,#00d4a6);color:#04231b;font-weight:700;padding:12px 20px;border-radius:12px;text-decoration:none}
+.links{line-height:2.1}footer{border-top:1px solid rgba(255,255,255,.1);color:#a7b0d8}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">Local<span>Pro</span> 🛠️</a></header>
+<main>
+<p class="muted"><a href="/">Home</a> › ${escHtml(h1)}</p>
+<h1>${escHtml(h1)}</h1>
+<p>${escHtml(intro)}</p>
+${bodyHtml}
+<h2>Frequently asked questions</h2>
+${faqs.map(([q, a]) => `<div class="card"><h3>${escHtml(q)}</h3><p class="muted">${escHtml(a)}</p></div>`).join("\n")}
+<p><a class="btn" href="/">Search pros on LocalPro</a></p>
+<p class="muted">Honesty note: listings marked <b>Demo</b> on LocalPro are sample pros shown to demonstrate the marketplace. Real pros who join publish live listings instantly, and demo bookings take no payment.</p>
+</main>
+<footer>${FOOTER_LINKS}<p>© LocalPro — Local Services Marketplace</p></footer>
+</body>
+</html>`;
+}
+
+function servicePage(cat) {
+  const seo = SERVICE_SEO[cat.id];
+  const related = CATEGORIES.filter((c) => c.id !== cat.id).slice(0, 5);
+  const faqs = [
+    [`How much do ${cat.name.toLowerCase()} pros cost on LocalPro?`, `Typical estimate: ${seo.price}. ${seo.priceNote} These are estimates — the exact USD price is the package shown on each pro listing before you book.`],
+    [`How do I book a ${cat.name.toLowerCase()} pro?`, "Open the LocalPro homepage, choose the category, compare ratings and packages, then pick a date and time. You receive a booking code instantly and can message the pro first."],
+    ["Are these listings real professionals?", "Listings marked Demo are samples demonstrating the marketplace. Real pros who join through Become a Pro appear as live listings without the Demo badge."],
+  ];
+  const bodyHtml = `
+<h2>What ${escHtml(cat.name.toLowerCase())} pros do</h2>
+<ul>${seo.tasks.map((t) => `<li>${escHtml(t)}</li>`).join("")}</ul>
+<h2>Typical prices (estimates)</h2>
+<div class="card"><p><b>${escHtml(seo.price)}</b></p><p class="muted">${escHtml(seo.priceNote)} Prices are estimates in USD and vary by city, job size and urgency; each listing shows its exact package price before booking.</p></div>
+<h2>How booking works</h2>
+<ol>
+<li>Search ${escHtml(cat.name.toLowerCase())} pros on the <a href="/">LocalPro homepage</a> and filter by city or same-day availability.</li>
+<li>Compare ratings, reviews and transparent USD packages.</li>
+<li>Pick a package, date and time — tick urgent for same-day if offered.</li>
+<li>Confirm to get your booking code, then message the pro with any details.</li>
+</ol>
+<h2>Book ${escHtml(cat.name.toLowerCase())} pros in your city</h2>
+<p class="links">${CITIES.map((c) => `<a href="/cities/${slugify(c)}">${escHtml(cat.name)} in ${escHtml(c)}</a>`).join(" · ")}</p>
+<h2>Related services</h2>
+<p class="links">${related.map((c) => `<a href="/services/${c.id}">${escHtml(c.name)}</a>`).join(" · ")}</p>`;
+  return seoLanding({
+    title: `${cat.name} Pros Near You — Book Online | LocalPro`,
+    description: `Find and book trusted ${cat.name.toLowerCase()} pros near you on LocalPro. Typical prices ${seo.price} (estimates), real ratings, same-day options in New York, London, Toronto, Sydney, Berlin and Dubai.`,
+    path: `/services/${cat.id}`,
+    h1: `Book ${cat.name} Pros Near You`,
+    intro: seo.intro,
+    bodyHtml,
+    faqs,
+  });
+}
+
+function cityPage(city) {
+  const faqs = [
+    [`What local services can I book in ${city.name}?`, `Home repair, cleaning, beauty, tutoring, moving, photography, tech support, fitness, pet care and events — across ${city.areas}.`],
+    [`How much do local pros cost in ${city.name}?`, `${city.note} Each listing shows exact USD package prices before you book, so there are no surprises.`],
+    ["How does booking work?", "Search on the LocalPro homepage, filter by your city, compare ratings and packages, choose a date and time, and confirm to receive a booking code. Demo listings are labelled and take no payment."],
+  ];
+  const bodyHtml = `
+<h2>Popular services in ${escHtml(city.name)}</h2>
+<p class="links">${CATEGORIES.map((c) => `<a href="/services/${c.id}">${escHtml(c.name)} in ${escHtml(city.name)}</a>`).join(" · ")}</p>
+<h2>Prices in ${escHtml(city.name)} (estimates)</h2>
+<div class="card"><p class="muted">${escHtml(city.note)} As a guide, cleaning visits often start around $30–$60, home repair around $50–$95 per hour, and tutoring around $30–$55 per hour. These are estimates in USD; the exact price is the package on each pro listing.</p></div>
+<h2>How booking works</h2>
+<ol>
+<li>Open the <a href="/">LocalPro homepage</a> and select ${escHtml(city.name)} in the city filter.</li>
+<li>Compare pro ratings, reviews and transparent USD packages.</li>
+<li>Choose a package, date and time — same-day and urgent options are marked.</li>
+<li>Confirm for an instant booking code and message your pro.</li>
+</ol>
+<h2>LocalPro in other cities</h2>
+<p class="links">${CITY_SEO.filter((c) => c.name !== city.name).map((c) => `<a href="/cities/${slugify(c.name)}">Local services in ${escHtml(c.name)}</a>`).join(" · ")}</p>`;
+  return seoLanding({
+    title: `Local Services in ${city.name} — Book Trusted Pros | LocalPro`,
+    description: `Book trusted local pros in ${city.name} on LocalPro: home repair, cleaning, beauty, tutoring, moving and more across ${city.areas}. Transparent USD prices and same-day options.`,
+    path: `/cities/${slugify(city.name)}`,
+    h1: `Local Services in ${city.name}`,
+    intro: city.intro,
+    bodyHtml,
+    faqs,
+  });
+}
+
+const OG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#2a2a72"/></linearGradient></defs>
+<rect width="1200" height="630" fill="url(#g)"/>
+<text x="80" y="240" font-family="Arial, sans-serif" font-size="110" font-weight="bold" fill="#ffffff">Local<tspan fill="#00d4a6">Pro</tspan></text>
+<text x="84" y="340" font-family="Arial, sans-serif" font-size="46" fill="#cdd5f5">Find &amp; book trusted local pros near you</text>
+<text x="84" y="430" font-family="Arial, sans-serif" font-size="34" fill="#a7b0d8">Home repair · Cleaning · Beauty · Tutoring · Moving</text>
+<rect x="80" y="500" width="520" height="14" rx="7" fill="#00d4a6"/>
+</svg>`;
+
 // ---------- HTML UI ----------
 const HTML = `<!DOCTYPE html>
 <html lang="en">
@@ -220,9 +404,13 @@ const HTML = `<!DOCTYPE html>
 <meta property="og:type" content="website">
 <meta property="og:title" content="LocalPro — Local Services Marketplace">
 <meta property="og:description" content="Find and book trusted local pros near you. Transparent prices, real ratings, same-day options.">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://localpro.ghost-30-mi.workers.dev/og.svg">
 <meta name="twitter:title" content="LocalPro — Local Services Marketplace">
 <meta name="twitter:description" content="Find and book trusted local pros near you.">
+<meta name="twitter:image" content="https://localpro.ghost-30-mi.workers.dev/og.svg">
+<link rel="canonical" href="https://localpro.ghost-30-mi.workers.dev/">
+<meta name="robots" content="index, follow">
+<script type="application/ld+json">${HOME_JSONLD}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
 <style>
 :root{--bg:#0b1020;--card:#151b33;--card2:#1b2342;--text:#eef1ff;--muted:#a7b0d8;--accent:#6c5cff;--accent2:#00d4a6;--gold:#ffc94d;--danger:#ff6b7a;--radius:18px}
@@ -373,6 +561,7 @@ footer{border-top:1px solid rgba(255,255,255,.08);color:var(--muted);padding:30p
 </div>
 
 <footer>
+  ${FOOTER_LINKS}
   <b style="color:var(--text)">LocalPro</b> — Local Services Marketplace<br>
   Demo listings are samples. Bookings on demo pros are demonstrations and no payment is taken.<br>
   © <span id="year"></span> LocalPro · Made for customers and pros everywhere 🌍
@@ -592,9 +781,13 @@ function robotsTxt(origin) {
   });
 }
 function sitemapXml(origin) {
-  const urls = ["/", "/#join"];
+  const entries = [
+    { path: "/", changefreq: "daily", priority: "1.0" },
+    ...CATEGORIES.map((c) => ({ path: `/services/${c.id}`, changefreq: "weekly", priority: "0.8" })),
+    ...CITIES.map((c) => ({ path: `/cities/${slugify(c)}`, changefreq: "weekly", priority: "0.8" })),
+  ];
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    urls.map((u) => `  <url><loc>${origin}${u}</loc><changefreq>daily</changefreq><priority>${u === "/" ? "1.0" : "0.7"}</priority></url>`).join("\n") +
+    entries.map((e) => `  <url><loc>${origin}${e.path}</loc><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`).join("\n") +
     `\n</urlset>\n`;
   return new Response(body, { headers: { "content-type": "application/xml; charset=utf-8" } });
 }
@@ -606,6 +799,20 @@ export default {
       if (url.pathname.startsWith("/api/")) return await handleApi(request, env, url);
       if (url.pathname === "/robots.txt") return robotsTxt(url.origin);
       if (url.pathname === "/sitemap.xml") return sitemapXml(url.origin);
+      if (url.pathname === "/og.svg") {
+        return new Response(OG_SVG, { headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=86400" } });
+      }
+      const seoPath = url.pathname.replace(/\/+$/, "");
+      if (seoPath.startsWith("/services/")) {
+        const cat = CATEGORIES.find((c) => c.id === seoPath.slice("/services/".length));
+        if (cat) return new Response(servicePage(cat), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } });
+        return new Response("Not found", { status: 404 });
+      }
+      if (seoPath.startsWith("/cities/")) {
+        const city = CITY_SEO.find((c) => slugify(c.name) === seoPath.slice("/cities/".length));
+        if (city) return new Response(cityPage(city), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } });
+        return new Response("Not found", { status: 404 });
+      }
       if (url.pathname === "/" || url.pathname === "/index.html") {
         return new Response(HTML, {
           headers: {
